@@ -20,7 +20,6 @@ func handleConn(c net.Conn) {
 	}
 	if req[4] == '/' && req[5] == ' ' {
 		c.Write([]byte("HTTP/1.1 200 OK\r\n\r\n"))
-
 	} else {
 		c.Write([]byte("HTTP/1.1 404 Not Found\r\n\r\n"))
 	}
