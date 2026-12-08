@@ -26,7 +26,10 @@ func handleConn(c net.Conn) {
 		os.Exit(1)
 	}
 
+	fmt.Println(requestPath)
+
 	if requestPath == "/" {
+		fmt.Println("HERE!")
 		resp := internal.Response{
 			Method:        "GET",
 			Status:        200,
@@ -77,7 +80,7 @@ func extractRequestPath(req []byte) (string, error) {
 				break
 			}
 		}
-		if isPathChar {
+		if isPathChar && i != ASCII_SPACE_CHAR {
 			requestPath = requestPath + string(rune(i))
 		}
 	}
