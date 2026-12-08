@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"strings"
 )
 
 // Ensures gofmt doesn't remove the "net" and "os" imports above (feel free to remove this!)
@@ -12,6 +13,14 @@ var _ = os.Exit
 
 func handleConn(c net.Conn) {
 	defer c.Close()
+	buffer := []byte{}
+	_, err := c.Read(buffer)
+	if err != nil {
+		fmt.Println("Failed to read incomming request")
+		os.Exit(1)
+	}
+	str := string(buffer)
+	fmt.Println(strings.Split(str, "\r\n"))
 	fmt.Fprintf(c, "HTTP/1.1 200 OK\r\n\r\n")
 }
 
