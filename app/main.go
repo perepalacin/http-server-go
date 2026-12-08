@@ -13,15 +13,32 @@ var _ = os.Exit
 
 func handleConn(c net.Conn) {
 	defer c.Close()
-	buffer := []byte{}
+	buffer := make([]byte, 1024)
 	_, err := c.Read(buffer)
 	if err != nil {
 		fmt.Println("Failed to read incomming request")
 		os.Exit(1)
 	}
 	str := string(buffer)
-	fmt.Println(strings.Split(str, "\r\n"))
-	fmt.Fprintf(c, "HTTP/1.1 200 OK\r\n\r\n")
+	requestParts := strings.Split(str, "\r\n")
+	if len(requestParts) < 3 {
+		fmt.Println("The request has less than three parts")
+		// for now i crash the app, idk how to return 400s
+		os.Exit(1)
+	}
+	requestLine := requestParts[0]
+	requestLineParts := strings.Split(requestLine, " ")
+	if len(requestLineParts) != 3 {
+		fmt.Println("The request line doesn't have 3 parts.")
+		// for now i crash the app, idk how to return 400s
+		os.Exit(1)
+	}
+	if requestLineParts[1] == "/" {
+		fmt.Fprintf(c, "HTTP/1.1 200 OK\r\n\r\n")
+		return
+	}
+	fmt.Fprintf(c, "HTTP/1.1 404 Not Found\r\n\r\n")
+	return
 }
 
 func main() {
