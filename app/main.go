@@ -19,11 +19,9 @@ func handleConn(c net.Conn) {
 		os.Exit(1)
 	}
 	if req[4] == '/' && req[5] == ' ' {
-		fmt.Fprintf(c, "HTTP/1.1 200 OK\r\n\r\n")
-		return
+		c.Write([]byte("HTTP/1.1 200 OK\r\n\r\n"))
 	}
-	fmt.Fprintf(c, "HTTP/1.1 404 Not Found\r\n\r\n")
-	return
+	c.Write([]byte("HTTP/1.1 404 Not Found\r\n\r\n"))
 }
 
 func main() {
