@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"strconv"
 )
 
 // Ensures gofmt doesn't remove the "net" and "os" imports above (feel free to remove this!)
@@ -18,8 +19,20 @@ func handleConn(c net.Conn) {
 		fmt.Println("Error handleing connection: ", err.Error())
 		os.Exit(1)
 	}
+
 	if req[4] == '/' && req[5] == ' ' {
 		c.Write([]byte("HTTP/1.1 200 OK\r\n\r\n"))
+	} else if string(req[4:10]) == "/echo/" {
+		temp := req[10:]
+		result := ""
+		for _, i := range temp {
+			if i != 32 {
+				result = result + string(rune(i))
+			} else {
+				break
+			}
+		}
+		c.Write([]byte("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: " + strconv.Itoa(len(result)) + "\r\n\r\n" + result))
 	} else {
 		c.Write([]byte("HTTP/1.1 404 Not Found\r\n\r\n"))
 	}
