@@ -22,12 +22,9 @@ func handleConn(c net.Conn) {
 	_, err := c.Read(req)
 	requestPath, err := extractRequestPath(req)
 	if err != nil {
-		fmt.Println("Error handleing connection: ", err.Error())
+		fmt.Println("Error extracting request path: ", err.Error())
 		os.Exit(1)
 	}
-
-	fmt.Println(requestPath)
-
 	if requestPath == "/" {
 		fmt.Println("HERE!")
 		resp := internal.Response{
@@ -40,8 +37,13 @@ func handleConn(c net.Conn) {
 		c.Write([]byte(resp.GenerateHttpResponse()))
 	}
 
-	endpoint := strings.Split(requestPath, "/")
+	headers, err := extractHeaders(req)
+	fmt.Println(headers)
+	if err != nil {
+		fmt.Println("Error extracting reques headers: ", err.Error())
+	}
 
+	endpoint := strings.Split(requestPath, "/")
 	switch endpoint[1] {
 	case "echo":
 		responseBody := ""
@@ -56,6 +58,8 @@ func handleConn(c net.Conn) {
 			ResponseBody:  responseBody,
 		}
 		c.Write([]byte(resp.GenerateHttpResponse()))
+	case "user-agent":
+
 	default:
 		resp := internal.Response{
 			Method:        "GET",
@@ -88,6 +92,11 @@ func extractRequestPath(req []byte) (string, error) {
 		return "", errors.New("Method not allowed")
 	}
 	return requestPath, nil
+}
+
+func extractHeaders(req []byte) (string, error) {
+	fmt.Println(req)
+	return "", nil
 }
 
 func main() {
