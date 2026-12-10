@@ -102,7 +102,7 @@ func handleConn(c net.Conn) {
 		resp := internal.Response{
 			Method:        "GET",
 			Status:        200,
-			ContentType:   "text/plain",
+			ContentType:   "application/octet-stream",
 			ContentLength: len(file),
 			ResponseBody:  string(file),
 		}
