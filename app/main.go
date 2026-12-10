@@ -1,9 +1,11 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"net"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/codecrafters-io/http-server-starter-go/internal"
@@ -12,6 +14,8 @@ import (
 // Ensures gofmt doesn't remove the "net" and "os" imports above (feel free to remove this!)
 var _ = net.Listen
 var _ = os.Exit
+
+var fileDirectory = ""
 
 func handleConn(c net.Conn) {
 	defer c.Close()
@@ -69,6 +73,40 @@ func handleConn(c net.Conn) {
 			ResponseBody:  responseBody,
 		}
 		c.Write([]byte(resp.GenerateHttpResponse()))
+	case "files":
+		if fileDirectory == "" {
+			resp := internal.Response{
+				Method:        "GET",
+				Status:        404,
+				ContentType:   "text/plain",
+				ContentLength: 0,
+				ResponseBody:  "",
+			}
+			c.Write([]byte(resp.GenerateHttpResponse()))
+			return
+		}
+		route := strings.Join(endpoint[2:], "/")
+		targetPath := filepath.Join(fileDirectory, route)
+
+		file, err := os.ReadFile(targetPath)
+		if err != nil {
+			resp := internal.Response{
+				Method:        "GET",
+				Status:        404,
+				ContentType:   "text/plain",
+				ContentLength: 0,
+				ResponseBody:  "",
+			}
+			c.Write([]byte(resp.GenerateHttpResponse()))
+		}
+		resp := internal.Response{
+			Method:        "GET",
+			Status:        200,
+			ContentType:   "text/plain",
+			ContentLength: len(file),
+			ResponseBody:  string(file),
+		}
+		c.Write([]byte(resp.GenerateHttpResponse()))
 	default:
 		resp := internal.Response{
 			Method:        "GET",
@@ -82,6 +120,11 @@ func handleConn(c net.Conn) {
 }
 
 func main() {
+	fileEndpointFlag := flag.String("directory", "", "A commandline flag that sets the starting point of the server file system")
+	flag.Parse()
+
+	fileDirectory = *fileEndpointFlag
+
 	fmt.Println("Logs from your program will appear here!")
 	l, err := net.Listen("tcp", "0.0.0.0:4221")
 	if err != nil {
