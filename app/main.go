@@ -1,7 +1,6 @@
 package main
 
 import (
-	"errors"
 	"fmt"
 	"net"
 	"os"
@@ -14,19 +13,17 @@ import (
 var _ = net.Listen
 var _ = os.Exit
 
-var ASCII_SPACE_CHAR byte = 32
-
 func handleConn(c net.Conn) {
 	defer c.Close()
 	req := make([]byte, 1024)
 	_, err := c.Read(req)
-	requestPath, err := extractRequestPath(req)
+	request, err := internal.ExtractRequest(req)
+	fmt.Println(request)
 	if err != nil {
 		fmt.Println("Error extracting request path: ", err.Error())
 		os.Exit(1)
 	}
-	if requestPath == "/" {
-		fmt.Println("HERE!")
+	if request.Path == "/" {
 		resp := internal.Response{
 			Method:        "GET",
 			Status:        200,
@@ -37,13 +34,7 @@ func handleConn(c net.Conn) {
 		c.Write([]byte(resp.GenerateHttpResponse()))
 	}
 
-	headers, err := extractHeaders(req)
-	fmt.Println(headers)
-	if err != nil {
-		fmt.Println("Error extracting reques headers: ", err.Error())
-	}
-
-	endpoint := strings.Split(requestPath, "/")
+	endpoint := strings.Split(request.Path, "/")
 	switch endpoint[1] {
 	case "echo":
 		responseBody := ""
@@ -59,7 +50,25 @@ func handleConn(c net.Conn) {
 		}
 		c.Write([]byte(resp.GenerateHttpResponse()))
 	case "user-agent":
-
+		responseBody, ok := request.Headers["User-Agent"]
+		if !ok {
+			resp := internal.Response{
+				Method:        "GET",
+				Status:        400,
+				ContentType:   "text/plain",
+				ContentLength: len("Bad request"),
+				ResponseBody:  "Bad request",
+			}
+			c.Write([]byte(resp.GenerateHttpResponse()))
+		}
+		resp := internal.Response{
+			Method:        "GET",
+			Status:        200,
+			ContentType:   "text/plain",
+			ContentLength: len(responseBody),
+			ResponseBody:  responseBody,
+		}
+		c.Write([]byte(resp.GenerateHttpResponse()))
 	default:
 		resp := internal.Response{
 			Method:        "GET",
@@ -72,36 +81,8 @@ func handleConn(c net.Conn) {
 	}
 }
 
-func extractRequestPath(req []byte) (string, error) {
-	// TODO Here check that the HTTP verb is allowed
-	isPathChar := false
-	requestPath := ""
-	for _, i := range req {
-		if i == ASCII_SPACE_CHAR {
-			if !isPathChar {
-				isPathChar = true
-			} else {
-				break
-			}
-		}
-		if isPathChar && i != ASCII_SPACE_CHAR {
-			requestPath = requestPath + string(rune(i))
-		}
-	}
-	if !isPathChar {
-		return "", errors.New("Method not allowed")
-	}
-	return requestPath, nil
-}
-
-func extractHeaders(req []byte) (string, error) {
-	fmt.Println(req)
-	return "", nil
-}
-
 func main() {
 	fmt.Println("Logs from your program will appear here!")
-
 	l, err := net.Listen("tcp", "0.0.0.0:4221")
 	if err != nil {
 		fmt.Println("Failed to bind to port 4221")

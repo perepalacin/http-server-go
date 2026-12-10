@@ -1,0 +1,87 @@
+package internal
+
+import (
+	"errors"
+	"fmt"
+)
+
+var ASCII_SPACE_CHAR byte = 32
+var ASCII_COLUMN_CHAR byte = 58
+
+type Request struct {
+	Method   string
+	Path     string
+	Protocol string
+	Headers  map[string]string
+	Body     string
+}
+
+func ExtractRequest(req []byte) (Request, error) {
+	index := 0
+	var err error
+
+	reqMethod, index, err := handleExtractRequestMethod(req)
+	if err != nil {
+		fmt.Println(err.Error())
+	}
+	reqPath, index, err := handleExtractRequestPath(req, index)
+	if err != nil {
+		fmt.Println(err.Error())
+	}
+	reqProtocol, index, err := handleExtractRequestProtocol(req, index)
+	if err != nil {
+		fmt.Println(err.Error())
+	}
+
+	result := Request{
+		Method:   reqMethod,
+		Path:     reqPath,
+		Protocol: reqProtocol,
+	}
+	return result, nil
+}
+
+func handleExtractRequestMethod(req []byte) (string, int, error) {
+	reqPath := ""
+	for i, c := range req {
+		if c == ASCII_SPACE_CHAR {
+			return reqPath, i, nil
+		}
+		reqPath = reqPath + string(rune(c))
+	}
+	return "", 0, errors.New("the request has not http method")
+	// TODO, validate http verb
+}
+
+func handleExtractRequestPath(req []byte, index int) (string, int, error) {
+	reqPath := ""
+	for i := index; i < len(req); i++ {
+		if req[i] == ASCII_SPACE_CHAR {
+			return reqPath, i, nil
+		}
+		reqPath = reqPath + string(rune(req[i]))
+	}
+	return "", 0, errors.New("the request has not path")
+}
+
+func handleExtractRequestProtocol(req []byte, index int) (string, int, error) {
+	reqProtocol := ""
+	for i := index; i < len(req); i++ {
+		if req[i] == ASCII_SPACE_CHAR {
+			return reqProtocol, i, nil
+		}
+		reqProtocol = reqProtocol + string(rune(req[i]))
+	}
+	return "", 0, errors.New("the request has no protocol")
+}
+
+func handleExtractRequestHeaders(req []byte, index int) (string, int, error) {
+	headers := map[string]string{}
+	for i := index; i < len(req); i++ {
+		if req[i] == ASCII_COLUMN_CHAR {
+			return reqProtocol, i, nil
+		}
+		reqProtocol = reqProtocol + string(rune(req[i]))
+	}
+	return "", 0, errors.New("the request has no protocol")
+}

@@ -1,0 +1,91 @@
+package main
+
+import (
+	"fmt"
+	"net"
+	"os"
+	"strings"
+
+	"github.com/codecrafters-io/http-server-starter-go/internal"
+)
+
+// Ensures gofmt doesn't remove the "net" and "os" imports above (feel free to remove this!)
+var _ = net.Listen
+var _ = os.Exit
+
+func handleConn(c net.Conn) {
+	defer c.Close()
+	req := make([]byte, 1024)
+	_, err := c.Read(req)
+	request, err := internal.ExtractRequest(req)
+	fmt.Println(request)
+	if err != nil {
+		fmt.Println("Error extracting request path: ", err.Error())
+		os.Exit(1)
+	}
+	if request.Path == "/" {
+		resp := internal.Response{
+			Method:        "GET",
+			Status:        200,
+			ContentType:   "text/plain",
+			ContentLength: 0,
+			ResponseBody:  "",
+		}
+		c.Write([]byte(resp.GenerateHttpResponse()))
+	}
+
+	endpoint := strings.Split(request.Path, "/")
+	switch endpoint[1] {
+	case "echo":
+		responseBody := ""
+		if 2 < len(endpoint) {
+			responseBody = endpoint[2]
+		}
+		resp := internal.Response{
+			Method:        "GET",
+			Status:        200,
+			ContentType:   "text/plain",
+			ContentLength: len(responseBody),
+			ResponseBody:  responseBody,
+		}
+		c.Write([]byte(resp.GenerateHttpResponse()))
+	case "user-agent":
+		resp := internal.Response{
+			Method:        "GET",
+			Status:        200,
+			ContentType:   "text/plain",
+			ContentLength: len(request.Headers["User-Agent"]),
+			ResponseBody:  request.Headers["User-Agent"],
+		}
+		c.Write([]byte(resp.GenerateHttpResponse()))
+	default:
+		resp := internal.Response{
+			Method:        "GET",
+			Status:        404,
+			ContentType:   "text/plain",
+			ContentLength: 0,
+			ResponseBody:  "",
+		}
+		c.Write([]byte(resp.GenerateHttpResponse()))
+	}
+}
+
+func main() {
+	fmt.Println("Logs from your program will appear here!")
+	l, err := net.Listen("tcp", "0.0.0.0:4221")
+	if err != nil {
+		fmt.Println("Failed to bind to port 4221")
+		os.Exit(1)
+	}
+	defer l.Close()
+
+	for {
+		conn, err := l.Accept()
+		if err != nil {
+			fmt.Println("Error accepting connection: ", err.Error())
+			os.Exit(1)
+		}
+
+		go handleConn(conn)
+	}
+}
