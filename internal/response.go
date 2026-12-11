@@ -25,7 +25,7 @@ func (resp *Response) GenerateHttpResponse(request Request) string {
 
 	contentEncodingHeader := ""
 
-	if v, ok := request.Headers[AcceptEncodingHeader]; ok {
+	if v, ok := request.Headers[AcceptEncodingHeader]; ok && v == "gzip" {
 		contentEncodingHeader = ContentEncodingHeader + ": " + v + "\r\n"
 	}
 
