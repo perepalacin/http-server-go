@@ -10,9 +10,9 @@ type Response struct {
 	ResponseBody  string
 }
 
-func (r *Response) GenerateHttpResponse() string {
+func (resp *Response) GenerateHttpResponse(request Request) string {
 	var httpStatusWord string
-	switch r.Status {
+	switch resp.Status {
 	case 200:
 		httpStatusWord = "OK"
 	case 201:
@@ -22,5 +22,12 @@ func (r *Response) GenerateHttpResponse() string {
 	default:
 		httpStatusWord = ""
 	}
-	return (fmt.Sprintf("HTTP/1.1 %d %s\r\nContent-Type: %s\r\nContent-Length: %d\r\n\r\n%s", r.Status, httpStatusWord, r.ContentType, r.ContentLength, r.ResponseBody))
+
+	contentEncodingHeader := ""
+
+	if v, ok := request.Headers["Content-Encoding"]; ok {
+		contentEncodingHeader = "Content-Encoding: " + v + "\r\n"
+	}
+
+	return (fmt.Sprintf("%s %d %s\r\nContent-Type: %s\r\nContent-Length: %d\r\n%s\r\n%s", request.Protocol, resp.Status, httpStatusWord, resp.ContentType, resp.ContentLength, contentEncodingHeader, resp.ResponseBody))
 }
