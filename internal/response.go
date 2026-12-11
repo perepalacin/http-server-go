@@ -1,6 +1,8 @@
 package internal
 
 import (
+	"bytes"
+	"compress/gzip"
 	"fmt"
 	"slices"
 	"strings"
@@ -28,8 +30,16 @@ func (resp *Response) GenerateHttpResponse(request Request) string {
 	}
 
 	contentEncodingHeader := generateEncodingHeader(request.Headers)
+	if contentEncodingHeader == "" {
+		return (fmt.Sprintf("%s %d %s\r\nContent-Type: %s\r\nContent-Length: %d\r\n%s\r\n%s", request.Protocol, resp.Status, httpStatusWord, resp.ContentType, resp.ContentLength, contentEncodingHeader, resp.ResponseBody))
+	}
 
-	return (fmt.Sprintf("%s %d %s\r\nContent-Type: %s\r\nContent-Length: %d\r\n%s\r\n%s", request.Protocol, resp.Status, httpStatusWord, resp.ContentType, resp.ContentLength, contentEncodingHeader, resp.ResponseBody))
+	encodedBody, err := gzipString(resp.ResponseBody)
+	if err != nil {
+		fmt.Println("something went wrong", err.Error())
+	}
+
+	return (fmt.Sprintf("%s %d %s\r\nContent-Type: %s\r\nContent-Length: %d\r\n%s\r\n%s", request.Protocol, resp.Status, httpStatusWord, resp.ContentType, len(encodedBody), contentEncodingHeader, encodedBody))
 }
 
 func generateEncodingHeader(headers map[string]string) string {
@@ -46,4 +56,20 @@ func generateEncodingHeader(headers map[string]string) string {
 
 	}
 	return ""
+}
+
+func gzipString(src string) ([]byte, error) {
+	var buf bytes.Buffer
+	zw := gzip.NewWriter(&buf)
+
+	_, err := zw.Write([]byte(src))
+	if err != nil {
+		return nil, err
+	}
+
+	if err := zw.Close(); err != nil {
+		return nil, err
+	}
+
+	return buf.Bytes(), nil
 }
