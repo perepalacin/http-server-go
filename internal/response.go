@@ -25,8 +25,8 @@ func (resp *Response) GenerateHttpResponse(request Request) string {
 
 	contentEncodingHeader := ""
 
-	if v, ok := request.Headers["Content-Encoding"]; ok {
-		contentEncodingHeader = "Content-Encoding: " + v + "\r\n"
+	if v, ok := request.Headers[AcceptEncodingHeader]; ok {
+		contentEncodingHeader = ContentEncodingHeader + ": " + v + "\r\n"
 	}
 
 	return (fmt.Sprintf("%s %d %s\r\nContent-Type: %s\r\nContent-Length: %d\r\n%s\r\n%s", request.Protocol, resp.Status, httpStatusWord, resp.ContentType, resp.ContentLength, contentEncodingHeader, resp.ResponseBody))

@@ -11,6 +11,9 @@ var ASCII_RETURN_CHAR byte = 13
 var ASCII_LINE_FEED_CHAR byte = 10
 var ASCII_NULL_CHARACTER byte = 0
 
+var AcceptEncodingHeader string = "Accept-Encoding"
+var ContentEncodingHeader string = "Content-Encoding"
+
 type Request struct {
 	Method   string
 	Path     string
@@ -44,7 +47,7 @@ func ExtractRequest(req []byte) (Request, error) {
 		fmt.Println(err.Error())
 	}
 
-	fmt.Println("BODY: ", reqBody)
+	fmt.Printf("HEADERS: %#v\n", reqHeaders)
 
 	result := Request{
 		Method:   reqMethod,

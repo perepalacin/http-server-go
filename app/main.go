@@ -34,7 +34,7 @@ func handleConn(c net.Conn) {
 			ContentLength: 0,
 			ResponseBody:  "",
 		}
-		c.Write([]byte(resp.GenerateHttpResponse()))
+		c.Write([]byte(resp.GenerateHttpResponse(request)))
 	}
 
 	endpoint := strings.Split(request.Path, "/")
@@ -51,7 +51,7 @@ func handleConn(c net.Conn) {
 			ContentLength: len(responseBody),
 			ResponseBody:  responseBody,
 		}
-		c.Write([]byte(resp.GenerateHttpResponse()))
+		c.Write([]byte(resp.GenerateHttpResponse(request)))
 	case "user-agent":
 		responseBody, ok := request.Headers["User-Agent"]
 		if !ok {
@@ -62,7 +62,7 @@ func handleConn(c net.Conn) {
 				ContentLength: len("Bad request"),
 				ResponseBody:  "Bad request",
 			}
-			c.Write([]byte(resp.GenerateHttpResponse()))
+			c.Write([]byte(resp.GenerateHttpResponse(request)))
 		}
 		resp := internal.Response{
 			Method:        "GET",
@@ -71,7 +71,7 @@ func handleConn(c net.Conn) {
 			ContentLength: len(responseBody),
 			ResponseBody:  responseBody,
 		}
-		c.Write([]byte(resp.GenerateHttpResponse()))
+		c.Write([]byte(resp.GenerateHttpResponse(request)))
 	case "files":
 		if fileDirectory == "" {
 			resp := internal.Response{
@@ -81,7 +81,7 @@ func handleConn(c net.Conn) {
 				ContentLength: 0,
 				ResponseBody:  "",
 			}
-			c.Write([]byte(resp.GenerateHttpResponse()))
+			c.Write([]byte(resp.GenerateHttpResponse(request)))
 			return
 		}
 		route := strings.Join(endpoint[2:], "/")
@@ -97,7 +97,7 @@ func handleConn(c net.Conn) {
 					ContentLength: 0,
 					ResponseBody:  "",
 				}
-				c.Write([]byte(resp.GenerateHttpResponse()))
+				c.Write([]byte(resp.GenerateHttpResponse(request)))
 				return
 			}
 			resp := internal.Response{
@@ -107,7 +107,7 @@ func handleConn(c net.Conn) {
 				ContentLength: len(file),
 				ResponseBody:  string(file),
 			}
-			c.Write([]byte(resp.GenerateHttpResponse()))
+			c.Write([]byte(resp.GenerateHttpResponse(request)))
 			return
 		case "POST":
 			file, err := os.Create(targetPath)
@@ -119,7 +119,7 @@ func handleConn(c net.Conn) {
 					ContentLength: 0,
 					ResponseBody:  "",
 				}
-				c.Write([]byte(resp.GenerateHttpResponse()))
+				c.Write([]byte(resp.GenerateHttpResponse(request)))
 				return
 			}
 			defer file.Close()
@@ -131,7 +131,7 @@ func handleConn(c net.Conn) {
 				ContentLength: n3,
 				ResponseBody:  request.Body,
 			}
-			c.Write([]byte(resp.GenerateHttpResponse()))
+			c.Write([]byte(resp.GenerateHttpResponse(request)))
 			return
 		}
 	default:
@@ -142,7 +142,7 @@ func handleConn(c net.Conn) {
 			ContentLength: 0,
 			ResponseBody:  "",
 		}
-		c.Write([]byte(resp.GenerateHttpResponse()))
+		c.Write([]byte(resp.GenerateHttpResponse(request)))
 	}
 }
 
