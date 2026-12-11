@@ -9,6 +9,7 @@ var ASCII_SPACE_CHAR byte = 32
 var ASCII_COLUMN_CHAR byte = 58
 var ASCII_RETURN_CHAR byte = 13
 var ASCII_LINE_FEED_CHAR byte = 10
+var ASCII_NULL_CHARACTER byte = 0
 
 type Request struct {
 	Method   string
@@ -38,23 +39,30 @@ func ExtractRequest(req []byte) (Request, error) {
 	if err != nil {
 		fmt.Println(err.Error())
 	}
+	reqBody, index, err := handleExtractRequestBody(req, index)
+	if err != nil {
+		fmt.Println(err.Error())
+	}
+
+	fmt.Println("BODY: ", reqBody)
 
 	result := Request{
 		Method:   reqMethod,
 		Path:     reqPath,
 		Protocol: reqProtocol,
 		Headers:  reqHeaders,
+		Body:     reqBody,
 	}
 	return result, nil
 }
 
 func handleExtractRequestMethod(req []byte) (string, int, error) {
-	reqPath := ""
+	reqMethod := ""
 	for i := 0; i < len(req); i++ {
 		if req[i] == ASCII_SPACE_CHAR {
-			return reqPath, i + 1, nil
+			return reqMethod, i + 1, nil
 		}
-		reqPath = reqPath + string(rune(req[i]))
+		reqMethod = reqMethod + string(rune(req[i]))
 	}
 	return "", 0, errors.New("the request has not http method")
 	// TODO, validate http verb
@@ -99,7 +107,7 @@ func handleExtractRequestHeaders(req []byte, index int) (map[string]string, int,
 				} else if key != "" && value == "" {
 					return nil, 0, errors.New("the request headers are malformed")
 				} else {
-					return headers, i, nil
+					return headers, i + 2, nil
 				}
 				i++
 				continue
@@ -119,4 +127,15 @@ func handleExtractRequestHeaders(req []byte, index int) (map[string]string, int,
 		}
 	}
 	return nil, 0, errors.New("error while parsing the request headers")
+}
+
+func handleExtractRequestBody(req []byte, index int) (string, int, error) {
+	reqBody := ""
+	for i := index; i < len(req); i++ {
+		if req[i] == ASCII_NULL_CHARACTER {
+			return reqBody, i + 1, nil
+		}
+		reqBody = reqBody + string(rune(req[i]))
+	}
+	return "", 0, errors.New("the request has not http method")
 }

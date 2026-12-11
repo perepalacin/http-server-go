@@ -22,7 +22,6 @@ func handleConn(c net.Conn) {
 	req := make([]byte, 1024)
 	_, err := c.Read(req)
 	request, err := internal.ExtractRequest(req)
-	fmt.Println(request)
 	if err != nil {
 		fmt.Println("Error extracting request path: ", err.Error())
 		os.Exit(1)
@@ -87,26 +86,54 @@ func handleConn(c net.Conn) {
 		}
 		route := strings.Join(endpoint[2:], "/")
 		targetPath := filepath.Join(fileDirectory, route)
-
-		file, err := os.ReadFile(targetPath)
-		if err != nil {
+		switch request.Method {
+		case "GET":
+			file, err := os.ReadFile(targetPath)
+			if err != nil {
+				resp := internal.Response{
+					Method:        "GET",
+					Status:        404,
+					ContentType:   "text/plain",
+					ContentLength: 0,
+					ResponseBody:  "",
+				}
+				c.Write([]byte(resp.GenerateHttpResponse()))
+				return
+			}
 			resp := internal.Response{
 				Method:        "GET",
-				Status:        404,
-				ContentType:   "text/plain",
-				ContentLength: 0,
-				ResponseBody:  "",
+				Status:        200,
+				ContentType:   "application/octet-stream",
+				ContentLength: len(file),
+				ResponseBody:  string(file),
 			}
 			c.Write([]byte(resp.GenerateHttpResponse()))
+			return
+		case "POST":
+			file, err := os.Create(targetPath)
+			if err != nil {
+				resp := internal.Response{
+					Method:        "GET",
+					Status:        404,
+					ContentType:   "text/plain",
+					ContentLength: 0,
+					ResponseBody:  "",
+				}
+				c.Write([]byte(resp.GenerateHttpResponse()))
+				return
+			}
+			defer file.Close()
+			n3, err := file.WriteString(request.Body + "\n")
+			resp := internal.Response{
+				Method:        "GET",
+				Status:        201,
+				ContentType:   "application/octet-stream",
+				ContentLength: n3,
+				ResponseBody:  request.Body,
+			}
+			c.Write([]byte(resp.GenerateHttpResponse()))
+			return
 		}
-		resp := internal.Response{
-			Method:        "GET",
-			Status:        200,
-			ContentType:   "application/octet-stream",
-			ContentLength: len(file),
-			ResponseBody:  string(file),
-		}
-		c.Write([]byte(resp.GenerateHttpResponse()))
 	default:
 		resp := internal.Response{
 			Method:        "GET",

@@ -15,6 +15,8 @@ func (r *Response) GenerateHttpResponse() string {
 	switch r.Status {
 	case 200:
 		httpStatusWord = "OK"
+	case 201:
+		httpStatusWord = "Created"
 	case 404:
 		httpStatusWord = "Not Found"
 	default:
