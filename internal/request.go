@@ -14,6 +14,8 @@ var ASCII_NULL_CHARACTER byte = 0
 var AcceptEncodingHeader string = "Accept-Encoding"
 var ContentEncodingHeader string = "Content-Encoding"
 
+var SupportedEncodingFormats = []string{"gzip"}
+
 type Request struct {
 	Method   string
 	Path     string

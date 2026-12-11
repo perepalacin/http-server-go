@@ -1,6 +1,9 @@
 package internal
 
-import "fmt"
+import (
+	"fmt"
+	"slices"
+)
 
 type Response struct {
 	Method        string
@@ -25,7 +28,7 @@ func (resp *Response) GenerateHttpResponse(request Request) string {
 
 	contentEncodingHeader := ""
 
-	if v, ok := request.Headers[AcceptEncodingHeader]; ok && v == "gzip" {
+	if v, ok := request.Headers[AcceptEncodingHeader]; ok && slices.Contains(SupportedEncodingFormats, v) {
 		contentEncodingHeader = ContentEncodingHeader + ": " + v + "\r\n"
 	}
 
