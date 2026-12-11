@@ -3,6 +3,7 @@ package internal
 import (
 	"fmt"
 	"slices"
+	"strings"
 )
 
 type Response struct {
@@ -26,11 +27,23 @@ func (resp *Response) GenerateHttpResponse(request Request) string {
 		httpStatusWord = ""
 	}
 
-	contentEncodingHeader := ""
-
-	if v, ok := request.Headers[AcceptEncodingHeader]; ok && slices.Contains(SupportedEncodingFormats, v) {
-		contentEncodingHeader = ContentEncodingHeader + ": " + v + "\r\n"
-	}
+	contentEncodingHeader := generateEncodingHeader(request.Headers)
 
 	return (fmt.Sprintf("%s %d %s\r\nContent-Type: %s\r\nContent-Length: %d\r\n%s\r\n%s", request.Protocol, resp.Status, httpStatusWord, resp.ContentType, resp.ContentLength, contentEncodingHeader, resp.ResponseBody))
+}
+
+func generateEncodingHeader(headers map[string]string) string {
+	v, ok := headers[AcceptEncodingHeader]
+	if !ok {
+		return ""
+	}
+
+	parsedHeaders := strings.Split(v, ",")
+	for _, format := range parsedHeaders {
+		if slices.Contains(SupportedEncodingFormats, format) {
+			return (ContentEncodingHeader + ": " + format + "\r\n")
+		}
+
+	}
+	return ""
 }

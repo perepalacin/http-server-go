@@ -49,8 +49,6 @@ func ExtractRequest(req []byte) (Request, error) {
 		fmt.Println(err.Error())
 	}
 
-	fmt.Printf("HEADERS: %#v\n", reqHeaders)
-
 	result := Request{
 		Method:   reqMethod,
 		Path:     reqPath,
