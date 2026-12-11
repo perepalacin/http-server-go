@@ -123,7 +123,7 @@ func handleConn(c net.Conn) {
 				return
 			}
 			defer file.Close()
-			n3, err := file.WriteString(request.Body + "\n")
+			n3, err := file.WriteString(request.Body)
 			resp := internal.Response{
 				Method:        "GET",
 				Status:        201,
