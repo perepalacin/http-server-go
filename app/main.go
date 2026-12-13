@@ -18,14 +18,25 @@ var _ = os.Exit
 var fileDirectory = ""
 
 func handleConn(c net.Conn) {
-	defer c.Close()
+	// defer c.Close()
 	req := make([]byte, 1024)
 	_, err := c.Read(req)
-	request, err := internal.ExtractRequest(req)
 	if err != nil {
-		fmt.Println("Error extracting request path: ", err.Error())
+		fmt.Println("Error reading client request: ", err.Error())
+		c.Close()
 		os.Exit(1)
 	}
+	request, err := internal.ExtractRequest(req)
+	if err != nil {
+		fmt.Println("Error extracting request: ", err.Error())
+		c.Close()
+		os.Exit(1)
+	}
+
+	if v, ok := request.Headers["Connection"]; ok && v == "close" {
+		defer c.Close()
+	}
+
 	if request.Path == "/" {
 		resp := internal.Response{
 			Method:        "GET",
